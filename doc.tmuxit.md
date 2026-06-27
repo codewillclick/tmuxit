@@ -45,6 +45,10 @@ Splits should be handled with a shorthand like...
 			- pane entries with nothing for them can be skipped with "."
 				- so like, "- ."
 
+When an arg is passed for conf file loading and it starts with an "@", then to search for that file, it takes @{name} and replaces it with `<tmuxit python install dir>/conf.<name>.yaml`.  So `@youfast` would become `~/git/tmuxit/conf.youfast.yaml`.  It's a quick and convenient shorthand so I don't have to enter paths all the time and treat it like a list of available profiles.
+
+And let's see, "@" by itself should list what "profiles" are available.
+
 
 # Clarification
 

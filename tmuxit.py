@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """tmuxit — initialize tmux sessions from a config file."""
 
+import glob
 import json
 import os
 import subprocess
 import sys
+import time
 
 try:
     import yaml
@@ -149,39 +151,76 @@ def list_panes_by_index(session, window_idx):
     return pairs
 
 
-def execute_splits(node, pane_id):
-    """Walk the layout tree and execute splits. Side-effects only."""
+def count_leaves(node):
+    """Count leaf panes in the layout tree; None (skip) counts as one leaf."""
+    if node is None:
+        return 1
+    _, left, right = node
+    return count_leaves(left) + count_leaves(right)
+
+
+def execute_splits(node, pane_id, pane_dirs, start_idx, fallback_dir):
+    """
+    Walk the layout tree and execute splits, setting starting dirs via -c.
+
+    pane_dirs is indexed by final positional (cmd-q) index, which equals DFS
+    leaf order: left subtree leaves first, then right subtree leaves.
+    start_idx is the positional index of the first leaf in the current subtree.
+    """
     if node is None:
         return
     direction, left, right = node
     flag = '-v' if direction == 'v' else '-h'
-    new_pane_id = tmux('split-window', flag, '-t', pane_id, '-P', '-F', '#{pane_id}')
-    execute_splits(left, pane_id)
-    execute_splits(right, new_pane_id)
+
+    left_count = count_leaves(left)
+    right_start = start_idx + left_count
+    pane_dir = pane_dirs[right_start] if right_start < len(pane_dirs) else fallback_dir
+
+    split_args = ['split-window', flag, '-t', pane_id]
+    if pane_dir:
+        split_args += ['-c', pane_dir]
+    split_args += ['-P', '-F', '#{pane_id}']
+    new_pane_id = tmux(*split_args)
+
+    execute_splits(left, pane_id, pane_dirs, start_idx, fallback_dir)
+    execute_splits(right, new_pane_id, pane_dirs, right_start, fallback_dir)
 
 
 def apply_pane_config(target, cfg):
-    if cfg.get('dir'):
-        tmux('send-keys', '-t', target, f"cd {cfg['dir']}", 'Enter')
+    # dir is handled via -c at pane creation; only resize and commands here
     if cfg.get('resize'):
         tmux('resize-pane', '-t', target, *cfg['resize'].split())
     for cmd in cfg.get('commands') or []:
         tmux('send-keys', '-t', target, cmd, 'Enter')
 
 
-def setup_window(session, window_idx, window_cfg, cwd):
-    import time
-    tree = parse_layout(window_cfg.get('layout', ''))
-    pane_cfgs = window_cfg.get('panes', [])
+def pane_dirs_for_window(window_cfg, cwd):
+    """Return (pane_dirs, base_dir).
 
+    pane_dirs[i] is the resolved starting dir for the pane at positional index i.
+    Panes with no dir configured fall back to base_dir (window dir or cwd).
+    """
     window_dir = resolve_dir(window_cfg.get('dir'), cwd)
     base_dir = window_dir or cwd
+    pane_dirs = []
+    for cfg in window_cfg.get('panes', []):
+        if isinstance(cfg, dict) and cfg.get('dir'):
+            pane_dirs.append(resolve_dir(cfg['dir'], base_dir))
+        else:
+            pane_dirs.append(base_dir)
+    return pane_dirs, base_dir
+
+
+def setup_window(session, window_idx, window_cfg, cwd):
+    tree = parse_layout(window_cfg.get('layout', ''))
+    pane_cfgs = window_cfg.get('panes', [])
+    pane_dirs, base_dir = pane_dirs_for_window(window_cfg, cwd)
 
     initial_pane = get_initial_pane_id(session, window_idx)
     if tree is not None:
-        execute_splits(tree, initial_pane)
+        execute_splits(tree, initial_pane, pane_dirs, 0, base_dir)
 
-    time.sleep(0.1)  # let shells start before sending keys
+    time.sleep(0.1)
 
     for idx, pane_id in list_panes_by_index(session, window_idx):
         if idx < len(pane_cfgs):
@@ -190,9 +229,6 @@ def setup_window(session, window_idx, window_cfg, cwd):
                 continue
         else:
             cfg = {}
-        effective_dir = resolve_dir(cfg.get('dir'), base_dir) if cfg.get('dir') else window_dir
-        if effective_dir:
-            cfg = {**cfg, 'dir': effective_dir}
         if not cfg:
             continue
         target = f'{session}:{window_idx}.{idx}'
@@ -202,7 +238,7 @@ def setup_window(session, window_idx, window_cfg, cwd):
 # ── Config loading ─────────────────────────────────────────────────────────────
 
 def load_config(path):
-    with open(path) as f:
+    with open(os.path.expanduser(path)) as f:
         content = f.read()
     if path.endswith('.json'):
         return json.loads(content)
@@ -252,7 +288,19 @@ def main():
     parser.add_argument('--verbose', action='store_true', help='Print directory existence checklist')
     args = parser.parse_args()
 
-    cfg = load_config(args.config)
+    config_path = args.config
+    if config_path.startswith('@'):
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        name = config_path[1:]
+        if not name:
+            profiles = sorted(
+                os.path.splitext(f[len('conf.'):])[0]
+                for f in (os.path.basename(p) for p in glob.glob(os.path.join(script_dir, 'conf.*.yaml')))
+            )
+            print('\n'.join(f'  @{p}' for p in profiles))
+            return
+        config_path = os.path.join(script_dir, f'conf.{name}.yaml')
+    cfg = load_config(config_path)
     cwd = os.getcwd()
 
     if args.strict or args.verbose:
@@ -272,11 +320,15 @@ def main():
         sys.exit("No windows defined in config")
 
     first = windows[0]
-    tmux('new-session', '-d', '-s', session, '-n', first.get('name', 'main'))
+    first_dirs, first_base = pane_dirs_for_window(first, cwd)
+    tmux('new-session', '-d', '-s', session, '-n', first.get('name', 'main'),
+         '-c', first_dirs[0] if first_dirs else first_base)
     setup_window(session, 0, first, cwd)
 
     for i, win in enumerate(windows[1:], start=1):
-        tmux('new-window', '-t', session, '-n', win.get('name', f'window{i}'))
+        win_dirs, win_base = pane_dirs_for_window(win, cwd)
+        tmux('new-window', '-t', session, '-n', win.get('name', f'window{i}'),
+             '-c', win_dirs[0] if win_dirs else win_base)
         setup_window(session, i, win, cwd)
 
     tmux('select-window', '-t', f'{session}:0')
