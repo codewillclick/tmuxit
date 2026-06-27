@@ -1,0 +1,31 @@
+
+session: gitwork
+windows:
+  - name: youfast
+    layout: h ( v . )
+    dir: ~/git/youfast
+    panes:
+      - .
+      - commands:
+        - venv
+      - commands:
+        - venv
+  - name: jamify
+    layout: h ( v . )
+    dir: ~/git/jamify
+    panes:
+      - .
+      - commands:
+        - venv
+      - commands:
+        - venv
+  - name: forgetmenot
+    layout: h ( v . )
+    dir: ~/git/forgetmenot
+    panes:
+      - .
+      - commands:
+        - venv
+      - commands:
+        - venv
+

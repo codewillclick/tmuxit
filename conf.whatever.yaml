@@ -1,0 +1,15 @@
+session: my-project
+windows:
+  - name: editor
+    layout: "v ( . h )"
+    panes:
+      - dir: ~
+        commands:
+          - vim .
+      - .
+      - dir: /tmp
+  - name: server
+    panes:
+      - dir: ~/git
+        commands:
+          - echo wut up, foo

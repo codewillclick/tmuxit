@@ -31,10 +31,10 @@ YAML or JSON. Top level:
 session: my-project
 windows:
   - name: editor
+    dir: ~/project
     layout: "v ( . h )"
     panes:
-      - dir: ~/project
-        commands: [nvim .]
+      - commands: [nvim .]
       - .
       - dir: ~/project/api
         resize: "-L 20"
@@ -55,6 +55,7 @@ windows:
 | Key | Type | Required | Description |
 |-----|------|----------|-------------|
 | `name` | string | yes | window name |
+| `dir` | string | no | default working directory for all panes in this window |
 | `layout` | string | no | split shorthand (see below); omit for single pane |
 | `panes` | list | no | pane config entries (see below) |
 
@@ -64,7 +65,7 @@ Each entry corresponds to a pane by tmux index order (the order shown by `prefix
 
 | Key | Type | Required | Description |
 |-----|------|----------|-------------|
-| `dir` | string | no | working directory for this pane |
+| `dir` | string | no | working directory for this pane; overrides window-level `dir` |
 | `commands` | list of strings | no | commands sent to pane in order |
 | `resize` | string | no | tmux resize argument, e.g. `"-L 30"` or `"-U 10"` |
 

@@ -56,4 +56,9 @@ Splits are determined by a stated split order.  Resizes are also possible.
 
 It can have a strict mode where it checks for the exitence of all intended directories from the start, and an output is provided that checks off which exist and which don't, if in verbose mode.  If not verbose, it does still errors on which ones don't exist, printing those out before quitting.
 
+"dir:" under a window declaration makes that the default entry dir for all panes within that window.
+
+Relative paths in "dir:" in panes start from the default dir from the window or wherever it happens to be and then move relative to that.  That OR the paths are determined ahead of time and they're passed into whatever tmux commands are being run on interpretation of this config.
+
+
 
