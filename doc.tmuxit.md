@@ -1,7 +1,7 @@
 
 # Purpose
 
-This thing keeps CLOSING MY DAMN TMUX SESSIONS.
+WSL keeps CLOSING MY DAMN TMUX SESSIONS.
 
 Launch tmux with window arrangement determined by a config file.
 
