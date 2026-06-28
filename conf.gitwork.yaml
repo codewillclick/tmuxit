@@ -5,12 +5,13 @@ windows:
     layout: h ( v . )
     dir: ~/git/youfast
     panes:
-      - .
+      - note: "{{edit doc files}}"
       - commands:
         - venv
         - python youfast.py
-      - commands:
-        - venv
+      - note: "{{run claude}}"
+        commands:
+          - venv
   - name: jamify
     layout: h ( v . )
     dir: ~/git/jamify
@@ -18,8 +19,9 @@ windows:
       - .
       - commands:
         - venv
-      - commands:
-        - venv
+      - note: "{{run claude}}"
+        commands:
+          - venv
   - name: forgetmenot
     layout: h ( v . )
     dir: ~/git/forgetmenot
@@ -27,6 +29,7 @@ windows:
       - .
       - commands:
         - venv
-      - commands:
-        - venv
+      - note: "{{run claude}}"
+        commands:
+          - venv
 

@@ -64,5 +64,13 @@ It can have a strict mode where it checks for the exitence of all intended direc
 
 Relative paths in "dir:" in panes start from the default dir from the window or wherever it happens to be and then move relative to that.  That OR the paths are determined ahead of time and they're passed into whatever tmux commands are being run on interpretation of this config.
 
+---
 
+# Undocumented (machine-found, integrate into above)
+
+Things in the implementation not captured above.
+
+`tmuxit init` — prints a starter config to stdout.
+
+`note:` on a pane — a single string displayed via `clear; echo -e "...\n"` before any `commands:` run.  Handy for labeling what a pane is for.
 

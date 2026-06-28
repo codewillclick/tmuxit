@@ -190,6 +190,8 @@ def apply_pane_config(target, cfg):
     # dir is handled via -c at pane creation; only resize and commands here
     if cfg.get('resize'):
         tmux('resize-pane', '-t', target, *cfg['resize'].split())
+    if cfg.get('note'):
+        tmux('send-keys', '-t', target, f'clear; echo -e "{cfg["note"]}\\n"', 'Enter')
     for cmd in cfg.get('commands') or []:
         tmux('send-keys', '-t', target, cmd, 'Enter')
 

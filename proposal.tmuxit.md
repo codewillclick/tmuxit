@@ -13,6 +13,8 @@ A Python CLI that reads a config file (JSON or YAML) and initializes a fresh tmu
 ```
 tmuxit [config]           # run config file (default: tmuxit.yaml in cwd)
 tmuxit init               # write a starter config to stdout
+tmuxit @                  # list available named profiles
+tmuxit @<name>            # run conf.<name>.yaml from the tmuxit install directory
 ```
 
 Flags:
@@ -66,6 +68,7 @@ Each entry corresponds to a pane by tmux index order (the order shown by `prefix
 | Key | Type | Required | Description |
 |-----|------|----------|-------------|
 | `dir` | string | no | working directory for this pane; overrides window-level `dir` |
+| `note` | string | no | message displayed via `clear; echo -e "...\n"` before any commands run |
 | `commands` | list of strings | no | commands sent to pane in order |
 | `resize` | string | no | tmux resize argument, e.g. `"-L 30"` or `"-U 10"` |
 
